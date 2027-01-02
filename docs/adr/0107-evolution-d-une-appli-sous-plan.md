@@ -31,7 +31,7 @@ et les fichiers générés touchés.
 changé (`reviewed update plan is stale`). Il n'y a pas d'option `--app` : des
 applis peuvent partager une source, et la garde de fraîcheur est globale. Une
 seule transaction porte toutes les applis, avec le même `plan_id` dans chaque
-enregistrement, comme le renommage du préfixe.
+enregistrement.
 
 ### 2. Le plan, dans cet ordre
 
@@ -60,16 +60,16 @@ chemins relatifs au produit.
 
 ### 3. Zone par dernier écrivain
 
-Un seul ensemble d'écrivains DÉRIVÉS, partagé par le renommage et la mise à jour
-: la coque, un renommage, une mise à jour. `update-app` remplace ou retire un
-fichier de l'inventaire dont le dernier écrivain est dérivé ; il ajoute un
-fichier des trois racines de l'appli, jamais dans la zone libre de l'interface.
-Un fichier écrit en dernier par une publication n'est jamais touché : vouloir le
-réécrire est `UPDATE_PATH_OWNED_BY_PUBLICATION <app> <chemin> <outil>`.
-Exception écrite par la conception (C-B3) : le module de page composé d'une page
-CONSERVÉE garde sa composition publiée, même si la coque rendrait le module
-vide. Une publication gardée doit rester dans sa zone : celle d'une page retirée
-est refusée du même code.
+Les écrivains dérivés sont la coque, les mises à jour et les enregistrements
+historiques de changement de préfixe. `update-app` remplace ou retire un fichier
+de l'inventaire dont le dernier écrivain est dérivé ; il ajoute un fichier des
+trois racines de l'appli, jamais dans la zone libre de l'interface. Un fichier
+écrit en dernier par une publication n'est jamais touché : vouloir le réécrire
+est `UPDATE_PATH_OWNED_BY_PUBLICATION <app> <chemin> <outil>`. Exception écrite
+par la conception (C-B3) : le module de page composé d'une page CONSERVÉE garde
+sa composition publiée, même si la coque rendrait le module vide. Une
+publication gardée doit rester dans sa zone : celle d'une page retirée est
+refusée du même code.
 
 ### 4. L'enregistrement, la chaîne des sources, la version du sceau
 
@@ -83,9 +83,10 @@ présente, absente sinon, et jamais réécrite. La vérification rejoue l'histor
 : la première mise à jour part de la liaison de création, chaque suivante de la
 liaison d'arrivée de la précédente, la dernière arrive à celle du manifeste
 (`update record breaks the sources chain`). La version du sceau est dérivée de
-l'historique : 1.0.0, 1.1.0 avec un renommage, 1.2.0 dès qu'une mise à jour est
-présente. Tous les écrivains du manifeste l'emploient (publication, renommage,
-mise à jour).
+l’historique. Le lecteur accepte aussi le format hérité 1.1.0 des
+enregistrements de changement de préfixe et les conserve lors des mises à jour.
+La version 1.2.0 marque une mise à jour d’application et la version 1.3.0 une
+mise à jour de l’espace.
 
 ### 5. La transaction
 
@@ -209,8 +210,6 @@ sans rien déplacer.
   d'avant, puis `update-app` ; les fichiers dérivés reviennent égaux à l'octet
   au rendu des anciennes sources par le générateur courant, et l'historique
   garde les deux enregistrements.
-- Le renommage du préfixe lit le même ensemble d'écrivains dérivés : un fichier
-  écrit par une mise à jour se renomme, et un fichier renommé se met à jour.
 
 ## Limites écrites
 

@@ -18,10 +18,9 @@ import {
     inventoryTreeSha,
     lastWriters,
     OWNERSHIP_SCHEMA_VERSION,
+    OWNERSHIP_RENAMED_SCHEMA_VERSION,
     OWNERSHIP_UPDATED_SCHEMA_VERSION,
     publishedManifest,
-    RENAME_TOOL,
-    renamedManifest,
     sealShellManifest,
     UPDATE_TOOL,
     updatedManifest,
@@ -34,6 +33,7 @@ const digest = (text) => ({
     sha256: sha(text),
     bytes: Buffer.byteLength(text),
 });
+const RENAME_TOOL = 'rename-product-prefix';
 const ID = { p: 'a'.repeat(64), q: 'b'.repeat(64) };
 const PAGE = 'page_1111111111111111';
 // Oracle des chemins, écrit ici (appli `essai`).
@@ -345,28 +345,34 @@ test('N7 : enregistrements forgés puis rescellés, chacun refusé', () => {
 });
 
 test('P5 bis : mise à jour puis renommage, renommage puis mise à jour : version 1.2.0, sceau vérifié', () => {
-    const rename = (manifest, plan, before, after, from, to) =>
-        renamedManifest(
+    const historical = (manifest, plan, before, after, version) => {
+        const renamed = forge(
             manifest,
             {
                 plan_id: plan.repeat(64),
                 tool: RENAME_TOOL,
-                prefix_before: from,
-                prefix_after: to,
+                prefix_before: 'ns',
+                prefix_after: 'nq',
                 workspace_id_before: ID.p,
                 files: [replaced(MAIN, before, after)],
             },
-            ID.q
+            fields(manifest.ownership.shell_sources ? 1 : 0),
+            version
         );
+        if (version === OWNERSHIP_RENAMED_SCHEMA_VERSION)
+            delete renamed.ownership.shell_sources;
+        renamed.ownership.workspace_id = ID.q;
+        renamed.ownership.seal_sha256 = computeOwnershipSeal(renamed);
+        return renamed;
+    };
     // Mise à jour, puis renommage d'un fichier écrit en dernier par elle.
     const updated = updatedManifest(product(), FIRST, ID.p, fields(1));
-    const renamed = rename(
+    const renamed = historical(
         updated,
         '3',
         'export const main = 1;\n',
         'export const main = 2;\n',
-        'ns',
-        'nq'
+        OWNERSHIP_UPDATED_SCHEMA_VERSION
     );
     assert.equal(
         renamed.ownership.schema_version,
@@ -375,13 +381,12 @@ test('P5 bis : mise à jour puis renommage, renommage puis mise à jour : versio
     verifyApplicationOwnership(renamed, ID.q);
     assert.equal(lastWriters(renamed, ID.q).get(MAIN), RENAME_TOOL);
     // Renommage, puis mise à jour d'un fichier écrit en dernier par lui.
-    const first = rename(
+    const first = historical(
         product(),
         '4',
         'export const main = 0;\n',
         'export const main = 2;\n',
-        'ns',
-        'nq'
+        OWNERSHIP_RENAMED_SCHEMA_VERSION
     );
     const next = updatedManifest(
         first,

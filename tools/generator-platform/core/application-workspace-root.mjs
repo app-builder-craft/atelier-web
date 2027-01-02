@@ -9,7 +9,7 @@ import { boundCatalog, catalogPath } from './application-catalog.mjs';
 // possédés, applications scellées (ADR-0103) et fermeture des entrées.
 // Extrait de application-workspace.mjs sans changement de comportement.
 import { lstat, readdir } from 'node:fs/promises';
-import { basename, dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { EXTERNAL_WORKSPACE_SIGNATURE } from '../renderers/application-workspace-renderer.mjs';
 import {
@@ -23,7 +23,7 @@ import {
     RECOVERY_COMMANDS,
     WORKING_TREE,
 } from './application-transaction.mjs';
-import { escapeRegExp, SIGNATURE_FILES } from './atelier-signature.mjs';
+import { SIGNATURE_FILES } from './atelier-signature.mjs';
 import {
     assertNoLocalConfiguration,
     assertPhysicalPath,
@@ -59,40 +59,12 @@ import {
 
 const MANIFEST = EXTERNAL_WORKSPACE_SIGNATURE.manifest;
 
-// Renommage du préfixe (lot MARQUE, commit 3) : son journal vit à côté du
-// produit, comme son verrou ; ses arbres de travail dans apps/.
-export const RENAME_PENDING =
-    'interrupted prefix rename pending; recover it first (recover:product-prefix)';
-export const renameJournalRoot = (productRoot, planId) =>
-    resolve(dirname(productRoot), `.${basename(productRoot)}.rename-${planId}`);
-
-// Journaux de renommage présents à côté du produit : `plan_id` de chacun.
-export async function pendingRenameJournals(productRoot) {
-    const pattern = new RegExp(
-        `^\\.${escapeRegExp(basename(productRoot))}\\.rename-([a-f0-9]{64})$`
-    );
-    const found = [];
-    for (const name of await readdir(dirname(productRoot))) {
-        const match = pattern.exec(name);
-        if (match) found.push(match[1]);
-    }
-    return found.sort();
-}
-
-// Un renommage interrompu bloque toute commande ; seuls ce renommage (ses
-// contrôles) et sa reprise le tolèrent, par `internal.renaming` (son plan_id).
-async function assertNoPendingRename(productRoot, renaming) {
-    for (const planId of await pendingRenameJournals(productRoot))
-        if (planId !== renaming) externalFailure(RENAME_PENDING);
-}
-
 // Racine d'un produit déjà créé : racine vérifiée, puis marqueur présent. Sans
 // marqueur, refus fermé plutôt qu'une erreur système portant un chemin local.
 export async function ownedProductContext(options, internal = {}) {
     const context = await externalApplicationContext(options);
     if (!(await pathExists(resolve(context.productRoot, MANIFEST))))
         externalFailure('workspace ownership marker missing');
-    await assertNoPendingRename(context.productRoot, internal.renaming);
     // Lot 2 (V5.2) : tout journal de transaction d'appli bloque toute autre
     // commande ; seule la transaction elle-même le tolère.
     await assertNoPendingTransaction(context.productRoot, internal.transaction);
@@ -101,7 +73,7 @@ export async function ownedProductContext(options, internal = {}) {
 }
 
 // Applis du produit, par nom (entrées de `apps/` hors arbres de travail et
-// verrous) : la liste que le renommage et la mise à jour parcourent.
+// verrous), pour la mise à jour.
 export async function ownedAppNames(productRoot) {
     return (
         await readdir(resolve(productRoot, 'apps'), { withFileTypes: true })
@@ -151,7 +123,7 @@ async function sourceDigest(productRoot, path) {
 // d'espace et non possédés, interruptions. FRAÎCHEUR : la liaison `sources`
 // de chaque appli comparée aux fichiers présents ; son effet dépend de la
 // classe de la commande (`command`, défaut fermé : consommateur). Une
-// transaction relue par elle-même (`plan.transaction`, `plan.renaming`) ne
+// transaction relue par elle-même (`plan.transaction`) ne
 // refuse pas : ses empreintes courantes entrent dans `sources_binding`, et
 // son `plan_id` change (« … inputs changed »). Rend la liaison courante.
 export async function verifyWorkspaceRoot(
@@ -161,7 +133,6 @@ export async function verifyWorkspaceRoot(
     const { productRoot } = plan;
     if (!(await pathExists(resolve(productRoot, MANIFEST))))
         externalFailure('workspace ownership marker missing');
-    await assertNoPendingRename(productRoot, plan.renaming);
     await assertNoPendingTransaction(productRoot, plan.transaction);
     const journals = new Set(
         (await pendingTransactionJournals(productRoot)).map(
@@ -207,17 +178,13 @@ export async function verifyWorkspaceRoot(
     for (const entry of await readdir(resolve(productRoot, 'apps'), {
         withFileTypes: true,
     })) {
-        const working =
-            /^\.([a-z][a-z0-9-]*)\.(?:rename-(?:candidate|previous)-([a-f0-9]{64})|generation-lock(?:\..*)?)$/.exec(
-                entry.name
-            );
-        if (working || WORKING_TREE.test(entry.name)) {
+        const lock = /^\.[a-z][a-z0-9-]*\.generation-lock(?:\..*)?$/.test(
+            entry.name
+        );
+        if (lock || WORKING_TREE.test(entry.name)) {
             if (!entry.isDirectory() || entry.isSymbolicLink())
                 externalFailure('invalid working directory');
-            // Arbre d'un renommage du préfixe : seul ce renommage le tolère.
-            if (working?.[2] !== undefined && working[2] !== plan.renaming)
-                externalFailure(RENAME_PENDING);
-            if (!working) transactionTree(entry.name);
+            if (!lock) transactionTree(entry.name);
             continue;
         }
         if (entry.name.startsWith('.')) externalFailure('unowned app entry');
@@ -292,8 +259,7 @@ export async function verifyWorkspaceRoot(
             : 1;
     binding.sort(order);
     stale.sort(order);
-    const ownTransaction =
-        plan.transaction !== undefined || plan.renaming !== undefined;
+    const ownTransaction = plan.transaction !== undefined;
     if (stale.length && commandClass(command) === 'consumer' && !ownTransaction)
         externalFailure(stale.map(staleMessage).join('\n'));
     const runtimeRoots = new Set(RUNTIME_ROOTS);

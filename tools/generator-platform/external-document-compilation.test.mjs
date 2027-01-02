@@ -22,6 +22,7 @@ import {
     publishApplicationDesign,
 } from './core/application-design-publication.mjs';
 import { planApplicationWorkspace } from './core/application-workspace.mjs';
+import { withProductWriterLocks } from './core/generation-transaction.mjs';
 import { sha256 } from './core/generation-manifest.mjs';
 import {
     planStructuredBackendPublication,
@@ -86,6 +87,41 @@ if (nativeCell !== undefined) {
         process.stdout.write(`${JSON.stringify(receipt)}\n`);
     });
 } else {
+    test('la compilation d’un document dans un produit prend le verrou du produit', async (t) => {
+        const fixture = await documentFixture(t, 'A');
+        const options = backendOptions(fixture);
+        const plan = await planStructuredBackendPublication(options);
+        let release;
+        const barrier = new Promise((done) => {
+            release = done;
+        });
+        let entered;
+        const started = new Promise((done) => {
+            entered = done;
+        });
+        const holder = withProductWriterLocks(fixture.root, [], async () => {
+            entered();
+            await barrier;
+        });
+        await started;
+        try {
+            await assert.rejects(
+                publishStructuredBackendContract({
+                    ...options,
+                    planId: plan.plan_id,
+                }),
+                /another generation owns/
+            );
+        } finally {
+            release();
+            await holder;
+        }
+        const published = await publishStructuredBackendContract({
+            ...options,
+            planId: plan.plan_id,
+        });
+        assert.equal(published.already_published, false);
+    });
     for (const [label, parse, args] of [
         [
             'backend',

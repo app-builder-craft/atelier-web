@@ -36,11 +36,12 @@ import {
 export const OWNERSHIP_SCHEMA_VERSION = '1.0.0';
 export const OWNERSHIP_RENAMED_SCHEMA_VERSION = '1.1.0';
 export const OWNERSHIP_UPDATED_SCHEMA_VERSION = '1.2.0';
-export const RENAME_TOOL = 'rename-product-prefix';
+// Enregistrement hérité, accepté uniquement à la lecture.
+const LEGACY_RENAME_TOOL = 'rename-product-prefix';
 export const UPDATE_TOOL = 'update-app';
 // Un rendu dérivé laisse chaque publication maîtresse de ses fichiers.
 export const DERIVED_WRITERS = Object.freeze(
-    new Set(['shell', RENAME_TOOL, UPDATE_TOOL])
+    new Set(['shell', LEGACY_RENAME_TOOL, UPDATE_TOOL])
 );
 // Le format le plus récent utilisé dans l’historique fixe la version du sceau.
 export function ownershipSchemaVersion(publications) {
@@ -48,7 +49,7 @@ export function ownershipSchemaVersion(publications) {
         return WORKSPACE_OWNERSHIP_VERSION;
     if (publications.some((record) => record?.tool === UPDATE_TOOL))
         return OWNERSHIP_UPDATED_SCHEMA_VERSION;
-    if (publications.some((record) => record?.tool === RENAME_TOOL))
+    if (publications.some((record) => record?.tool === LEGACY_RENAME_TOOL))
         return OWNERSHIP_RENAMED_SCHEMA_VERSION;
     return OWNERSHIP_SCHEMA_VERSION;
 }
@@ -345,7 +346,8 @@ function validUpdateRecord(record) {
 function validRecord(record, appName) {
     if (record?.tool === WORKSPACE_UPDATE_TOOL)
         return assertWorkspaceRecord(record);
-    if (record?.tool === RENAME_TOOL) return validRenameRecord(record, appName);
+    if (record?.tool === LEGACY_RENAME_TOOL)
+        return validRenameRecord(record, appName);
     if (record?.tool === UPDATE_TOOL) return validUpdateRecord(record);
     if (
         !exactKeys(record, ['plan_id', 'tool', 'files']) ||
@@ -379,9 +381,8 @@ function validRecord(record, appName) {
 // Zone d'un `replaced` de renommage, d'après le seul manifeste : dernier
 // écrivain coque ou renommage, SOUS LA COQUE de l'appli, et jamais son
 // dossier de signature. Le socle et l'interface n'y entrent jamais (V5.3 : ils
-// ne portent aucune forme du préfixe). Source unique du plan et de la
-// vérification.
-export function renameMayReplace(path, writer, appName) {
+// ne portent aucune forme du préfixe).
+function renameMayReplace(path, writer, appName) {
     const coque = `${coqueRoot(appName)}/`;
     return (
         DERIVED_WRITERS.has(writer) &&
@@ -405,7 +406,7 @@ function applyRename(inventory, record, writers, appName) {
         if (file.change === 'added') {
             if (current) externalFailure('rename adds an owned file');
             next.set(file.path, { sha256: file.sha256, bytes: file.bytes });
-            nextWriters.set(file.path, RENAME_TOOL);
+            nextWriters.set(file.path, LEGACY_RENAME_TOOL);
             continue;
         }
         if (!current) externalFailure('rename touches an unowned file');
@@ -425,7 +426,7 @@ function applyRename(inventory, record, writers, appName) {
         if (!renameMayReplace(file.path, writer, appName))
             externalFailure('rename record outside its zone');
         next.set(file.path, { sha256: file.sha256, bytes: file.bytes });
-        nextWriters.set(file.path, RENAME_TOOL);
+        nextWriters.set(file.path, LEGACY_RENAME_TOOL);
     }
     return { inventory: next, writers: nextWriters };
 }
@@ -493,7 +494,7 @@ export function applyPublication(
     appName
 ) {
     validRecord(record, appName);
-    if (record.tool === RENAME_TOOL) {
+    if (record.tool === LEGACY_RENAME_TOOL) {
         const renamed = applyRename(inventory, record, writers, appName);
         return { ...renamed, published: new Set(published) };
     }
@@ -626,7 +627,11 @@ export function verifyApplicationOwnership(manifest, workspaceId) {
         ownership.shell_tree_sha256
     )
         externalFailure('app inventory not explained by sealed publications');
-    verifyWorkspaceHistory(ownership.publications, workspaceId, RENAME_TOOL);
+    verifyWorkspaceHistory(
+        ownership.publications,
+        workspaceId,
+        LEGACY_RENAME_TOOL
+    );
     // Le rejeu valide les zones et suit les chaînes du préfixe et des sources.
     let state = { inventory: shell, published: new Set(), writers: new Map() };
     let prefix;
@@ -634,7 +639,7 @@ export function verifyApplicationOwnership(manifest, workspaceId) {
         ? stableStringify(ownership.shell_sources)
         : undefined;
     for (const record of ownership.publications) {
-        if (record.tool === RENAME_TOOL) {
+        if (record.tool === LEGACY_RENAME_TOOL) {
             if (prefix !== undefined && record.prefix_before !== prefix)
                 externalFailure('rename record breaks the prefix chain');
             prefix = record.prefix_after;
@@ -678,10 +683,8 @@ export function lastWriters(manifest, workspaceId) {
 
 // Nouveau manifeste après une publication relue, scellé à nouveau.
 export function publishedManifest(manifest, record, workspaceId) {
-    if (record?.tool === RENAME_TOOL)
-        externalFailure('a rename is not a publication');
-    if ([UPDATE_TOOL, WORKSPACE_UPDATE_TOOL].includes(record?.tool))
-        externalFailure('an update is not a publication');
+    if (!PUBLICATION_TOOLS.includes(record?.tool))
+        externalFailure('publication record is invalid');
     const { published, writers } = verifyApplicationOwnership(
         manifest,
         workspaceId
@@ -758,34 +761,5 @@ export function workspaceReboundManifest(manifest, planId, ids) {
         manifest,
         workspaceRecord(planId, ids, manifest.ownership.publications),
         ids.after
-    );
-}
-
-export function renamedManifest(manifest, record, workspaceIdAfter) {
-    if (record?.tool !== RENAME_TOOL)
-        externalFailure('rename record is invalid');
-    if (!HEX.test(workspaceIdAfter ?? ''))
-        externalFailure('workspace identity is invalid');
-    const { published, writers } = verifyApplicationOwnership(
-        manifest,
-        record.workspace_id_before
-    );
-    if (workspaceIdAfter === record.workspace_id_before)
-        externalFailure('rename keeps the workspace identity');
-    const { inventory } = applyPublication(
-        inventoryMap(manifest.generated_files),
-        record,
-        published,
-        writers,
-        manifest.app_name
-    );
-    const generated = inventoryEntries(inventory);
-    const chained =
-        manifest.ownership.schema_version === WORKSPACE_OWNERSHIP_VERSION;
-    return bindWorkspace(
-        manifest,
-        chained ? { ...record, workspace_id_after: workspaceIdAfter } : record,
-        workspaceIdAfter,
-        { generated_files: generated, tree_sha256: inventoryTreeSha(generated) }
     );
 }

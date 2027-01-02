@@ -3,7 +3,7 @@ import { workspaceImportPolicy } from './product-test-imports.mjs';
 import { renderProductGuides } from '../../official-guides.mjs';
 import { interfaceFileSupport } from '../core/interface-file-types.mjs';
 import { codeRules } from '../core/interface-code.mjs';
-import { RENAME_TREE, WORKING_TREE } from '../core/application-transaction.mjs';
+import { WORKING_TREE } from '../core/application-transaction.mjs';
 import {
     INTERFACE_RESTRICTED_SYNTAX,
     inspectedImports,
@@ -175,8 +175,8 @@ async function localProjects(name) {
 }
 // Copies de travail d'une commande de l'atelier, à côté des racines d'une appli :
 // son état d'avant ou d'après. Ce ne sont pas des sources du produit.
-const workingTrees = [${WORKING_TREE}, ${RENAME_TREE}];
-const workingTree = (directory, name) => [APPS, LIBS].some((space) => directory === resolve(root, space)) && workingTrees.some((tree) => tree.test(name));
+const workingTreeName = ${WORKING_TREE};
+const workingTree = (directory, name) => [APPS, LIBS].some((space) => directory === resolve(root, space)) && workingTreeName.test(name);
 function sourceProject(path) {
     const relative=path.slice(root.length+1);
     const app=appOf(relative);

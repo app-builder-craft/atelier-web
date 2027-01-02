@@ -1,6 +1,4 @@
-// Brique de transaction commune d'un produit extérieur, extraite de la
-// transaction de MARQUE (`product-prefix-rename-transaction.mjs`, ADR-0103,
-// commit 1a) puis généralisée au commit 1b du lot 2 (conception v5, V5.2) :
+// Brique de transaction commune d’un produit extérieur :
 // journal posé puis réécrit par renommage atomique, à côté du produit ;
 // opération `tree` sur une racine ENTIÈREMENT possédée ou ABSENTE, dans
 // `apps/` ou `libs/` ; état OBSERVÉ de chaque arbre, comparé aux LISTES

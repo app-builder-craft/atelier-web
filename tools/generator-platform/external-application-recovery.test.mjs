@@ -8,7 +8,9 @@ import { join, relative } from 'node:path';
 import test from 'node:test';
 
 import {
+    planApplicationWorkspace,
     planExternalApplicationShell,
+    publishApplicationWorkspace,
     publishExternalApplicationShell,
 } from './core/application-workspace.mjs';
 import {
@@ -18,7 +20,10 @@ import {
 } from './core/application-publication.mjs';
 import { planExternalActionRequest } from './core/external-action-request.mjs';
 import { pathExists } from './core/external-application-paths.mjs';
-import { withGenerationLock } from './core/generation-transaction.mjs';
+import {
+    withGenerationLock,
+    withProductWriterLocks,
+} from './core/generation-transaction.mjs';
 import {
     snapshotTree,
     TOOLS_ROOT,
@@ -60,7 +65,7 @@ function assertNoLocalPath(stderr, product) {
     assert.doesNotMatch(stderr, /\bE[A-Z]{2,}\b:/);
 }
 
-test('X2 préparatoire : la reprise explicite prend le verrou de l’application (V-MC)', async (t) => {
+test('X2 préparatoire : les écritures se disputent le verrou du produit et la reprise prend celui de l’application', async (t) => {
     const product = await sessionApp(t, 'observatory');
     const options = publication(product, { [product.notice]: 'export {};\n' });
     const before = await snapshotTree(product.root, []);
@@ -69,6 +74,35 @@ test('X2 préparatoire : la reprise explicite prend le verrou de l’application
             recoverApplicationPublication(options),
             /another generation owns/
         );
+    });
+    const shell = { ...product.shell, appName: 'other' };
+    const [publicationPlan, shellPlan, workspacePlan] = await Promise.all([
+        planApplicationPublication(options),
+        planExternalApplicationShell(shell),
+        planApplicationWorkspace(product.options),
+    ]);
+    const controls = { run: () => assert.fail('Un second écrivain est entré') };
+    await withProductWriterLocks(product.root, [], async () => {
+        for (const write of [
+            () =>
+                publishApplicationPublication(
+                    { ...options, expectedPlanId: publicationPlan.plan_id },
+                    controls
+                ),
+            () => recoverApplicationPublication(options),
+            () =>
+                publishExternalApplicationShell(
+                    { ...shell, expectedPlanId: shellPlan.plan_id },
+                    controls
+                ),
+            () =>
+                publishApplicationWorkspace({
+                    ...product.options,
+                    expectedPlanId: workspacePlan.plan_id,
+                }),
+        ]) {
+            await assert.rejects(write(), /another generation owns/);
+        }
     });
     assert.deepEqual(await recoverApplicationPublication(options), {
         recovered: false,

@@ -336,7 +336,6 @@ export const EXTERNAL_COMMAND_CLASSES = Object.freeze({
         `${GP}/generate-page-composition.mjs`,
         'consumer'
     ),
-    'rename-product-prefix': row('tools/rename-product-prefix.mjs', 'consumer'),
     'compile:backend-contract': row(
         'tools/compile-backend-contract.mjs',
         'author',
@@ -354,10 +353,6 @@ export const EXTERNAL_COMMAND_CLASSES = Object.freeze({
     ),
     'recover:application-publication': row(
         'tools/recover-application-publication.mjs',
-        'recovery'
-    ),
-    'recover:product-prefix': row(
-        'tools/recover-product-prefix.mjs',
         'recovery'
     ),
     'update-app': row('tools/update-app.mjs', 'update'),

@@ -107,7 +107,7 @@ async function workspaceSnapshot(context, options, profiles) {
         options.prefix !== manifest.identity.prefix
     )
         externalFailure(
-            'PRODUCT_PREFIX_SEALED: change it with rename-product-prefix'
+            'PRODUCT_PREFIX_SEALED: the prefix is fixed at workspace creation'
         );
     const files = await ownedWorkspaceFiles(context.productRoot, manifest);
     files[MANIFEST] = bytes.toString('utf8');
@@ -241,9 +241,6 @@ async function planWorkspace(options, documentSources, internal = {}) {
         output: context.productRoot,
         candidate: workspaceCandidate(context.productRoot, planId),
         transaction: internal.transaction,
-        // Réservé au renommage du préfixe et à sa reprise (plan_id du
-        // renommage) : ses arbres de travail et son journal sont tolérés.
-        renaming: internal.renaming,
         // Lot 2, commit 3 (V3.5 b) : liaison courante de toutes les applis,
         // liée par chaque consommateur à son `plan_id`.
         sources_binding: [],
@@ -403,7 +400,6 @@ export async function renderProductShell(options) {
         }),
         {
             mode: 'external',
-            binding: options.binding ?? [],
             read: async (path) => {
                 inputFilePath(path);
                 await assertSourcePath(productRoot, path, { label: 'input' });
@@ -467,40 +463,6 @@ export async function renderProductShell(options) {
         client: await renderApplicationClient({ ...options, design }),
     });
     return { ...rendered, inputs, designSha256: sha256(designBytes) };
-}
-
-// Renommage du préfixe (lot MARQUE, commit 3) : la coque d'une appli
-// existante, rendue depuis ses entrées scellées (conception, expérience, nom,
-// profil) avec un préfixe donné. Mêmes entrées que create-app, sans plan.
-export async function renderExternalShellFiles(workspace, manifest, prefix) {
-    return (
-        await renderProductShell({
-            productRoot: workspace.productRoot,
-            toolsRoot: workspace.toolsRoot,
-            appName: manifest.app_name,
-            designPath: manifest.design_ref?.path,
-            experienceId: manifest.experience_id,
-            profile: manifest.profile,
-            binding: manifest.sources,
-            prefix,
-        })
-    ).files;
-}
-
-// Manifeste d'espace avec un autre préfixe : mêmes champs dans le même ordre,
-// `identity.prefix` changé, `workspace_id` recalculé, texte canonique comme à
-// la préparation de l'espace.
-export async function renamedWorkspaceManifest(manifest, prefix) {
-    const { workspace_id: _id, ...fields } = manifest;
-    void _id;
-    const renamed = { ...fields, identity: { ...fields.identity, prefix } };
-    const next = { ...renamed, workspace_id: workspaceId(renamed) };
-    const text = (
-        await canonicalizeGeneratedFiles({
-            [MANIFEST]: JSON.stringify(next, null, 2) + '\n',
-        })
-    )[MANIFEST];
-    return { manifest: next, text };
 }
 
 export async function planExternalApplicationShell(options, internal = {}) {

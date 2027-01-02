@@ -128,9 +128,7 @@ export function prefixRefusals(
 }
 
 // Familles de noms que le produit possède, relevées QUEL QUE SOIT le préfixe
-// qu'elles portent : une forme écrite en dur, ou laissée par un ancien
-// préfixe, y apparaît sous un autre préfixe que celui scellé. Source unique du
-// test « un seul préfixe » et de la contre-preuve du renommage.
+// qu'elles portent. Utilisées par les tests d'identité des fichiers rendus.
 const FAMILY_PREFIX = '([a-z][a-z0-9]{1,5})';
 export const PRODUCT_NAME_FAMILIES = Object.freeze({
     'politique du service worker': `\\b(?!${SERVICE_WORKER_POLICY}\\b)${FAMILY_PREFIX}-sw\\b`,

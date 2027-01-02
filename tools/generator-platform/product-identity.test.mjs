@@ -2,7 +2,7 @@
 // par les initiales du nom du dépôt, scellé dans l'espace extérieur ; porté
 // par la conception (1.2.0) pour un banc interne. Refus nommés : forme,
 // préfixes réservés (catalogue de l'atelier, déclarations des renderers),
-// préfixe changé hors de la commande dédiée, mode interne sans préfixe.
+// préfixe scellé à la création et mode interne sans préfixe.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -207,7 +207,7 @@ test('espace : préfixe proposé par les initiales du dépôt, même plan à l�
     const prepared = await snapshotTree(parent);
     await assert.rejects(
         planApplicationWorkspace({ ...options, prefix: 'qz' }),
-        /PRODUCT_PREFIX_SEALED: change it with rename-product-prefix/
+        /PRODUCT_PREFIX_SEALED: the prefix is fixed at workspace creation/
     );
     assert.deepEqual(await snapshotTree(parent), prepared);
     for (const prefix of [FIXTURE_PREFIX, undefined]) {
