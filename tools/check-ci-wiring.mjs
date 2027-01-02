@@ -49,7 +49,6 @@ import { toolEnv } from './generator-platform/core/atelier-signature.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const REQUIRED_STANDALONE_SCRIPTS = [
-    'check:library-candidate-isolation',
     // X4-config : relais nginx, en CI Linux seulement (Docker, registre public).
     'check:nginx-relay',
     // NGINX-FRAICHEUR (C1) : structure de l'image (a), sans réseau et
@@ -67,7 +66,7 @@ export const REQUIRED_STANDALONE_SCRIPTS = [
     'check:session-language',
     // Lot 6 (ADR 0120) : pages des produits témoins, deux piles, Chromium.
     'check:pages-browser',
-    'check:library-setup-integration',
+    'check:product-themes',
 ];
 
 export function workflowRunCommands(content, label = 'workflow') {
@@ -298,11 +297,14 @@ export function nginxWiringErrors(workflows, pkgScripts, requiredContexts) {
 // les coques construites par la preuve native : même job, même racine.
 const PROOF_ROOT = `"\${{ env.${toolEnv('EXTERNAL_APPLICATION_PROOF_ROOT')} }}"`;
 export const REQUIRED_PROOF_CALLS = Object.freeze({
+    'e2e-smoke': [
+        'bun run check:product-themes',
+        'bun run check:session-language',
+    ],
     'external-application-shells': [
         `bun run check:external-application-shells --proof-root ${PROOF_ROOT} --backend docker`,
         `bun run check:nginx-relay-browser ${PROOF_ROOT}`,
     ],
-    'e2e-smoke': ['bun run check:session-language'],
     'external-application-shells-checks': [
         'bun run test:external-application-shells',
         `bun run ${NGINX_STRUCTURE_SCRIPT}`,
@@ -338,7 +340,7 @@ export function proofCallErrors(workflow, requiredContexts) {
 }
 
 // ─── Preuves Mac : la machine dépend de l'impact, jamais la garantie ────────
-// GitHub manque de machines Mac : les deux jobs n'en demandent une que si le
+// GitHub manque de machines Mac : la preuve n'en demande une que si le
 // diff touche à leur preuve. Trois erreurs plausibles la feraient disparaître
 // sans rouge : une sortie vide lue comme « pas d'impact », un job du calcul
 // non requis (son échec saute la preuve, comptée réussie), ou une preuve Mac
@@ -350,11 +352,6 @@ export const MAC_PROOFS = Object.freeze({
         impact: 'durability',
         selector: 'tools/publication-ci-impact.mjs',
         script: 'check:publication-durability',
-    },
-    'library-candidate-isolation': {
-        impact: 'isolation',
-        selector: 'tools/library-ci-impact.mjs',
-        script: 'check:library-candidate-isolation',
     },
 });
 const MACHINE_CHECK = 'test "$(node -p process.platform)" = "$PLATFORM"';

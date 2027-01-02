@@ -27,15 +27,16 @@ const [PROOF, CHECKS] = [
     'external-application-shells-checks',
 ];
 const CALLS = [
+    ['e2e-smoke', PROOF, 'check:product-themes'],
+    ['e2e-smoke', PROOF, 'check:session-language'],
     [PROOF, CHECKS, 'check:external-application-shells'],
     [PROOF, CHECKS, 'check:nginx-relay-browser'],
-    ['e2e-smoke', PROOF, 'check:session-language'],
     [CHECKS, PROOF, 'test:external-application-shells'],
     [CHECKS, PROOF, 'check:nginx-image'],
     [CHECKS, PROOF, 'check:nginx-relay'],
 ];
 
-test('preuves navigateur : chaque appel une fois dans son job', () => {
+test('preuves requises : chaque appel une fois dans son job', () => {
     assert.deepEqual(errors(), []);
     assert.deepEqual(
         Object.entries(REQUIRED_PROOF_CALLS).flatMap(([job, calls]) =>
