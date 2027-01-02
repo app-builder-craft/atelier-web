@@ -9,7 +9,7 @@
 // - P1, N1, N14 : consommateurs refusés tant que la source n'est pas liée,
 //   acceptés après ; contrôle de l'espace rouge puis vert ;
 // - P3 (rejeu qui annule), P4 (plan égal à l'application), P7 (page ajoutée
-//   puis retirée), P8 (boucle de l'auteur complète), P5 (renommage).
+//   puis retirée), P8 (boucle de l'auteur complète).
 import assert from 'node:assert/strict';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -32,8 +32,6 @@ import {
 } from './core/application-update-witness.mjs';
 import { SIGNATURE_FILES } from './core/atelier-signature.mjs';
 import { pathExists } from './core/external-application-paths.mjs';
-import { planProductPrefixRename } from './core/product-prefix-rename.mjs';
-import { publishProductPrefixRename } from './core/product-prefix-rename-transaction.mjs';
 import { appManifestPath } from './renderers/external-product-layout.mjs';
 import { snapshotTree } from './test-support/external-application-fixture.mjs';
 import {
@@ -462,31 +460,6 @@ test('P8 : deux compilations du contrat à la même sortie, puis update-app : to
         planApplicationUpdate(updateOptions(fixture)),
         /update without change/
     );
-});
-
-test('P5 : renommage après une mise à jour, mise à jour après un renommage : les deux chaînes valides', async (t) => {
-    const { fixture, request } = await updateProduct(t);
-    await recompileContract(fixture, request);
-    await apply(fixture);
-    const rename = async (to) => {
-        const plan = await planProductPrefixRename(
-            updateOptions(fixture, { to })
-        );
-        await publishProductPrefixRename(
-            updateOptions(fixture, { to, expectedPlanId: plan.plan_id }),
-            { run: quietRun }
-        );
-    };
-    await rename('qz8y');
-    assert.equal((await manifestOf(fixture)).ownership.schema_version, '1.2.0');
-    await recompileContract(fixture, request, 2);
-    await apply(fixture);
-    const manifest = await manifestOf(fixture);
-    assert.deepEqual(
-        manifest.ownership.publications.map((record) => record.tool),
-        [UPDATE_TOOL, 'rename-product-prefix', UPDATE_TOOL]
-    );
-    assert.deepEqual(await productDrifts(fixture), []);
 });
 
 test('derived : un rendu injecté qui ne serait pas celui du générateur réel n’est jamais adopté', async (t) => {

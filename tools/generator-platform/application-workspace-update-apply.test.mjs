@@ -4,7 +4,6 @@ import { readFile, symlink, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { computeOwnershipSeal } from './core/application-ownership.mjs';
 import {
     planApplicationUpdate,
     renderWorkspaceFiles,
@@ -14,8 +13,6 @@ import {
     recoverApplicationUpdate,
 } from './core/application-update-transaction.mjs';
 import { SIGNATURE_FILES } from './core/atelier-signature.mjs';
-import { planProductPrefixRename } from './core/product-prefix-rename.mjs';
-import { publishProductPrefixRename } from './core/product-prefix-rename-transaction.mjs';
 import { snapshotTree } from './test-support/external-application-fixture.mjs';
 import {
     readManifest,
@@ -25,7 +22,6 @@ import {
 const workspacePath = SIGNATURE_FILES.workspaceManifest;
 const oldPath = '.prettierignore';
 const addedPath = 'controls/nouveaux/check.mjs';
-const quiet = { run: () => undefined };
 
 async function upgrade(workspace, toolchain) {
     const files = await renderWorkspaceFiles(workspace, toolchain);
@@ -201,51 +197,6 @@ for (const profile of ['angular-pwa', 'react-spa']) {
             manifest.ownership.publications.at(-1).plan_id,
             plan.plan_id
         );
-        await assert.rejects(
-            planApplicationUpdate(product.base, {}, dependencies),
-            /update without change/
-        );
-    });
-}
-
-for (const profile of ['angular-pwa', 'react-spa']) {
-    test(`espace ${profile} : renommage avant et après, puis réécriture d’un ancien enregistrement refusée`, async (t) => {
-        const product = await sessionApp(t, 'observatory', undefined, profile);
-        const rename = async (to) => {
-            const options = { ...product.base, to };
-            const preview = await planProductPrefixRename(options);
-            await publishProductPrefixRename(
-                { ...options, expectedPlanId: preview.plan_id },
-                quiet
-            );
-        };
-        await rename('vx');
-        const old = await readManifest(product);
-        const plan = await planUpdate(product);
-        await publishApplicationUpdate(reviewed(product, plan), dependencies);
-        assert.deepEqual(
-            (await readManifest(product)).ownership.publications[0],
-            old.ownership.publications[0]
-        );
-        await rename('vt');
-        const next = await readManifest(product);
-        assert.equal(next.ownership.publications.length, 3);
-        assert.equal(
-            next.ownership.publications[2].workspace_id_before,
-            plan.workspace_id.after
-        );
-        const valid = await readFile(join(product.root, product.manifestPath));
-        next.ownership.publications[0].plan_id = '0'.repeat(64);
-        next.ownership.seal_sha256 = computeOwnershipSeal(next);
-        await writeFile(
-            join(product.root, product.manifestPath),
-            JSON.stringify(next)
-        );
-        await assert.rejects(
-            planUpdate(product),
-            /workspace record breaks the history chain/
-        );
-        await writeFile(join(product.root, product.manifestPath), valid);
         await assert.rejects(
             planApplicationUpdate(product.base, {}, dependencies),
             /update without change/

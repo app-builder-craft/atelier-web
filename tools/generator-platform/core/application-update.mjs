@@ -3,7 +3,7 @@ import { inputBudget } from './input-budget-options.mjs';
 // Lot 2, commit 6c (cadrage § 20 ; conception v2 R2.1, v3 V3.5 c et g, V3.6
 // point 4, v5 C-B3) : plan d'`update-app`, la mise à jour d'une appli sous
 // plan. Portée : TOUT le produit, sans `--app` (v2 R2.1.1) ; une seule
-// liaison de plan pour toutes les applis, comme le renommage du préfixe.
+// liaison de plan pour toutes les applis.
 // Dans cet ordre (v2 R2.1.2) :
 // 1. intégrité d'abord, inchangée (`readOwnedWorkspace`, classe `update` :
 //    la fraîcheur est rapportée, jamais refusée) ; un fichier possédé

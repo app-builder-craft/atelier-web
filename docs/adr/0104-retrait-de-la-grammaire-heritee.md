@@ -121,8 +121,7 @@ bout en bout, parce que :
    `runExternalApplicationCommand` (`core/application-workspace.mjs`), qui passe
    par `runConfinedProductCommand` ; ses appelants hors tests sont la
    publication (`core/application-publication.mjs`), l'espace
-   (`core/application-workspace.mjs`) et le renommage du préfixe
-   (`core/product-prefix-rename-transaction.mjs`) ; le chemin non confiné
+   (`core/application-workspace.mjs`). Le chemin non confiné
    `runApplicationShellCommand` (`core/application-shell-publication.mjs`) ne
    sert qu'aux applications internes de l'atelier ;
 2. tout fichier exécuté par ces commandes avant la cible `test` de l'interface
@@ -155,9 +154,7 @@ des contrôles natifs n'est pas inversé.
   évolutions de l'espace aux applications déjà créées (réponse Q1 = A du
   propriétaire ; lot 2, puis lot 9). Aujourd'hui, une application créée avant ce
   changement ne reçoit `form-action 'none'` qu'en étant recréée (la coque ne se
-  republie pas) ; `rename-product-prefix` refuse sa coque, qui n'est plus
-  reproductible par le générateur courant (`PRODUCT_SHELL_NOT_REPRODUCIBLE`).
-  Mise à jour, lot 2 de l'atelier 2 : `update-app` existe désormais (ADR 0107)
-  et re-rend la coque et le socle d'un produit par le générateur courant ; il
-  refuse un produit d'une disposition antérieure au lot 2
-  (`app sources binding is invalid`), qui se recrée.
+  republie pas). Mise à jour, lot 2 de l'atelier 2 : `update-app` existe
+  désormais (ADR 0107) et re-rend la coque et le socle d'un produit par le
+  générateur courant ; il refuse un produit d'une disposition antérieure au lot
+  2 (`app sources binding is invalid`), qui se recrée.

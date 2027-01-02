@@ -113,11 +113,7 @@ export async function ownedAppFile(app, path) {
     return content;
 }
 
-// Dernier outil qui a publié ce fichier ; `null` pour un fichier de la coque.
-// Un renommage du préfixe n'en est pas un : il réécrit en `q` la sortie de la
-// coque ou de la composition, prouvée égale à leur rendu (phase `derived`),
-// et l'auteur reste le leur. Une mise à jour (`update-app`) non plus : elle
-// ne réécrit que des fichiers dérivés (lot 2, commit 6c).
+// Dernière publication du fichier, hors rendus dérivés.
 export function publishingTool(manifest, path) {
     return (
         manifest.ownership.publications.findLast(

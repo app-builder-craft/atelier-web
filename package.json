@@ -20,8 +20,6 @@
     "create-app": "node tools/create-app.mjs",
     "prepare:application-workspace": "node tools/prepare-application-workspace.mjs",
     "recover:application-publication": "node tools/recover-application-publication.mjs",
-    "rename-product-prefix": "node tools/rename-product-prefix.mjs",
-    "recover:product-prefix": "node tools/recover-product-prefix.mjs",
     "extract:messages": "node tools/extract-messages.mjs",
     "update-app": "node tools/update-app.mjs",
     "check:frame": "node tools/check-frame.mjs",

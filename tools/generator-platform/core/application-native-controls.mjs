@@ -1,7 +1,6 @@
 // Lot 2 (conception v5, C-B2 ; décision du pilote T-E8 = P1) : SOURCE UNIQUE
 // des contrôles natifs d'une appli extérieure, lue par `create-app`, les
-// publications, le renommage du préfixe (`verifyRenamed`), l'exécuteur
-// d'oracle et les preuves natives. La liste se lit dans les configurations
+// publications, l'exécuteur d'oracle et les preuves natives. La liste se lit dans les configurations
 // RENDUES de l'appli (jamais une liste écrite à la main) : `lint` de chaque
 // projet, PUIS `build:production` de la coque (qui lance `^typecheck`), PUIS
 // `test` de chaque projet qui PORTE la cible. Le lint passe avant la

@@ -37,9 +37,8 @@ migration.
 `<préfixe>-session-v1:<appli>`. C'est un nom que le produit expose dans le
 navigateur, donc une forme du préfixe : elle est rendue dans la COQUE seule
 (`app.config.ts`, fournisseur du jeton `SESSION_STORAGE_KEY`, que l'entrée
-`@socle-coque/<appli>` exporte), et le renommage de préfixe la reconnaît par sa
-famille « clé de session de l'onglet ». Le socle n'en porte aucune forme. Sans
-fournisseur, la session vit en mémoire pour ce document.
+`@socle-coque/<appli>` exporte). Sans fournisseur, la session vit en mémoire
+pour ce document.
 
 ### 3. Ce qui est gardé : la projection exacte, jamais la réponse
 
@@ -66,7 +65,7 @@ langue ; et jamais ailleurs que le stockage de session de l'onglet
   COURANTE, jeton (la règle de l'ouverture), chemins et permissions, menu
   accepté par la règle de l'ouverture, étapes exactement celles de la
   configuration courante. Les clés de la même famille pour cette appli, sous un
-  autre préfixe (restes d'un renommage), sont effacées.
+  autre préfixe, sont effacées.
 - **À l'ouverture de session et à chaque étape franchie** : la projection est
   écrite ; trop longue ou refusée par le navigateur (quota), la clé est effacée
   et la session reste en mémoire pour ce document (un rafraîchissement
@@ -110,8 +109,8 @@ langue ; et jamais ailleurs que le stockage de session de l'onglet
   nginx rendu par SA coque (en-têtes et politique réels), contre le faux serveur
   du banc. Cas S1 à S13 dans Chromium ; S5, S5-b et S5 bis aussi dans Firefox et
   WebKit ; 40 résultats, dont le nombre est tiré des listes statiques des cas.
-  S11 (langue) est au lot 4 ; S12 (renommage) est unitaire. Moteurs de
-  `@playwright/test` 1.64.1 : Chromium 156, Firefox 157, WebKit 27.2.
+  S11 (langue) est au lot 4 ; S12 (effacement des clés périmées) est unitaire.
+  Moteurs de `@playwright/test` 1.64.1 : Chromium 156, Firefox 157, WebKit 27.2.
 - **S5, méthode retenue** (revue A de l'étape D, A-9 : prouver que la copie
   EXISTE avant que l'appli l'efface). L'OUVREUR lit la copie dans la MÊME tâche
   que `window.open(location.href)`, dans le document initial de la fenêtre

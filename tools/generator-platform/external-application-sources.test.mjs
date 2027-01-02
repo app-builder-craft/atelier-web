@@ -4,7 +4,7 @@
 // compile). Oracles écrits ici :
 // - N1 : une source liée retouchée (conception, brief, contrat, source lue
 //   DANS le contrat) → tout consommateur REFUSÉ, à vide compris
-//   (préparation de l'espace, `create-app`, publication, renommage) :
+//   (préparation de l'espace, `create-app`, publication) :
 //   `APP_SOURCES_STALE <app> <genre> <chemin> ; lancer update-app …` ;
 // - le vérificateur du produit écrit `SOURCES_STALE` et
 //   `INTERFACE_PAGE_ORPHAN` (texte de `staleSources` embarqué tel quel) ;
@@ -17,7 +17,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-    cp,
     mkdir,
     readdir,
     readFile,
@@ -25,7 +24,7 @@ import {
     symlink,
     writeFile,
 } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
@@ -43,8 +42,6 @@ import {
 } from './core/application-workspace.mjs';
 import { SIGNATURE_FILES } from './core/atelier-signature.mjs';
 import { sha256 } from './core/generation-manifest.mjs';
-import { planProductPrefixRename } from './core/product-prefix-rename.mjs';
-import { recoverProductPrefixRename } from './core/product-prefix-rename-transaction.mjs';
 import { appManifestPath } from './renderers/external-product-layout.mjs';
 import {
     withProductPrefix,
@@ -64,11 +61,6 @@ import {
     readManifest,
     sessionApp,
 } from './test-support/external-publication-fixture.mjs';
-import {
-    renameProduct,
-    renameTo,
-} from './test-support/product-prefix-rename-fixture.mjs';
-
 const APP = 'session-observatory';
 const BASE = 'descriptions/session-observatory';
 // Liaison attendue de l'appli à session, oracle écrit ici : la conception et
@@ -164,14 +156,6 @@ test('N1 : une source liée retouchée → tout consommateur REFUSÉ, à vide co
                     [product.notice]: 'export const notice = 1;\n',
                 })
             ),
-            stale
-        );
-        await assert.rejects(
-            planProductPrefixRename({
-                workspaceRoot: TOOLS_ROOT,
-                targetRoot: product.root,
-                to: 'qz',
-            }),
             stale
         );
     }
@@ -386,55 +370,6 @@ test('le manifeste porte `sources` de même forme dans les deux modes (V3.5 f)',
     assert.equal(
         contract(external).sha256,
         sha256(await readFile(join(fixture.root, contract(external).path)))
-    );
-});
-
-// Image d'un arrêt brutal (forme de product-prefix-rename-recovery.test.mjs) :
-// le produit et ses voisins de même préfixe, sans verrous.
-const ownName = (name) => name === 'product' || name.startsWith('.product.');
-async function takeImage(product, image) {
-    await rm(image, { recursive: true, force: true });
-    for (const name of await readdir(product.parent))
-        if (ownName(name) && !name.endsWith('.generation-lock'))
-            await cp(join(product.parent, name), join(image, name), {
-                recursive: true,
-                filter: (source) =>
-                    !basename(source).endsWith('.generation-lock'),
-            });
-}
-async function restoreImage(product, image) {
-    for (const name of await readdir(product.parent))
-        if (ownName(name))
-            await rm(join(product.parent, name), {
-                recursive: true,
-                force: true,
-            });
-    for (const name of await readdir(image))
-        await cp(join(image, name), join(product.parent, name), {
-            recursive: true,
-        });
-}
-
-test('reprise du renommage PERMISE sur un produit périmé (V3.2)', async (t) => {
-    const product = await renameProduct(t, undefined, { shells: false });
-    const crash = join(await fixtureParent(t), 'crash');
-    await assert.rejects(
-        renameTo(product, 'qz', {
-            phase: async (name) => {
-                if (name !== 'staged') return;
-                await takeImage(product, crash);
-                throw new Error('arrêt simulé');
-            },
-        }),
-        /arrêt simulé/
-    );
-    await restoreImage(product, crash);
-    await touch(product.root, `${BASE}/backend.json`);
-    const result = await recoverProductPrefixRename(product.base);
-    assert.equal(result.direction, 'back');
-    await assert.rejects(
-        planApplicationWorkspace(product.options),
-        STALE('contract', `${BASE}/backend.json`)
     );
 });
 

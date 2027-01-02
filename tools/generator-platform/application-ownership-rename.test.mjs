@@ -1,9 +1,4 @@
-// Lot MARQUE, commit 3 : enregistrement de renommage du préfixe dans le sceau
-// d'une appli extérieure (ADR-0103, voie R2). Zone fermée par le dernier
-// écrivain, paire de scripts d'entrée nginx, genre `removed`, rejeu inverse
-// jusqu'à la coque d'origine, version du sceau. Lot 2 : chemins relatifs au
-// produit ; la zone d'un renommage est la COQUE seule (V5.3 : le socle et
-// l'interface ne portent aucune forme du préfixe).
+// Lecture des sceaux historiques après le retrait de la commande de renommage.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -15,10 +10,9 @@ import {
     OWNERSHIP_RENAMED_SCHEMA_VERSION,
     OWNERSHIP_SCHEMA_VERSION,
     publishedManifest,
-    RENAME_TOOL,
-    renamedManifest,
     sealShellManifest,
     verifyApplicationOwnership,
+    workspaceReboundManifest,
 } from './core/application-ownership.mjs';
 import { SIGNATURE_FILES } from './core/atelier-signature.mjs';
 import { relayEnvshPath } from './core/external-application-paths.mjs';
@@ -28,6 +22,7 @@ const digest = (text) => ({
     sha256: sha(text),
     bytes: Buffer.byteLength(text),
 });
+const RENAME_TOOL = 'rename-product-prefix';
 const ID = { p: 'a'.repeat(64), q: 'b'.repeat(64), r: 'c'.repeat(64) };
 const PAGE = 'page_1111111111111111';
 // Oracle des chemins, écrit ici (appli `essai`).
@@ -145,7 +140,7 @@ test('renommage : enregistrement accepté, identité rattachée, version 1.1.0, 
     const { manifest, files } = published();
     assert.equal(manifest.ownership.schema_version, OWNERSHIP_SCHEMA_VERSION);
     const record = renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz');
-    const next = renamedManifest(manifest, record, ID.q);
+    const next = readHistoricalRename(manifest, record, ID.q);
     assert.equal(
         next.ownership.schema_version,
         OWNERSHIP_RENAMED_SCHEMA_VERSION
@@ -175,7 +170,7 @@ test('renommage : enregistrement accepté, identité rattachée, version 1.1.0, 
 
 test('renommage : version du sceau liée à la présence d’un renommage', () => {
     const { manifest, files } = published();
-    const next = renamedManifest(
+    const next = readHistoricalRename(
         manifest,
         renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz'),
         ID.q
@@ -274,7 +269,7 @@ test('renommage forgé : dernier écrivain hors zone, fichier de page, paire de 
     for (const [label, recordFiles, refusal] of cases)
         assert.throws(
             () =>
-                renamedManifest(
+                readHistoricalRename(
                     manifest,
                     renameRecord(recordFiles, 'ns', 'qz'),
                     ID.q
@@ -289,7 +284,7 @@ test('renommage forgé : dernier écrivain hors zone, fichier de page, paire de 
     ])
         assert.throws(
             () =>
-                renamedManifest(
+                readHistoricalRename(
                     manifest,
                     renameRecord(
                         [replaced(MAIN, files[MAIN], 'x\n')],
@@ -305,7 +300,11 @@ test('renommage forgé : dernier écrivain hors zone, fichier de page, paire de 
 
 // Enregistrement de renommage posé à la main dans l'historique, inventaire et
 // sceau recalculés : seule la zone structurelle peut le refuser (D.4).
-function forged(manifest, record) {
+function forged(
+    manifest,
+    record,
+    workspaceId = manifest.ownership.workspace_id
+) {
     const next = structuredClone(manifest);
     const inventory = new Map(
         next.generated_files.map((entry) => [entry.path, entry])
@@ -323,8 +322,15 @@ function forged(manifest, record) {
     );
     next.tree_sha256 = inventoryTreeSha(next.generated_files);
     next.ownership.schema_version = OWNERSHIP_RENAMED_SCHEMA_VERSION;
+    next.ownership.workspace_id = workspaceId;
     next.ownership.publications.push(record);
     next.ownership.seal_sha256 = computeOwnershipSeal(next);
+    return next;
+}
+
+function readHistoricalRename(manifest, record, workspaceId) {
+    const next = forged(manifest, record, workspaceId);
+    verifyApplicationOwnership(next, workspaceId);
     return next;
 }
 
@@ -403,7 +409,7 @@ test('D.4 : enregistrement forgé et rescellé, refusé par la zone structurelle
 
 test('chaîne des préfixes : un renommage part du préfixe auquel le précédent est arrivé', () => {
     const { manifest, files } = published();
-    const first = renamedManifest(
+    const first = readHistoricalRename(
         manifest,
         renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz'),
         ID.q
@@ -414,7 +420,7 @@ test('chaîne des préfixes : un renommage part du préfixe auquel le précéden
     };
     assert.throws(
         () =>
-            renamedManifest(
+            readHistoricalRename(
                 first,
                 renameRecord(
                     [replaced(MAIN, afterQ[MAIN], 'policy tt-sw\n')],
@@ -431,7 +437,7 @@ test('chaîne des préfixes : un renommage part du préfixe auquel le précéden
 
 test('renommer deux fois : le script ajouté par le premier est retiré par le second ; rejeu inverse à travers les deux', () => {
     const { manifest, files } = published();
-    const first = renamedManifest(
+    const first = readHistoricalRename(
         manifest,
         renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz'),
         ID.q
@@ -442,7 +448,7 @@ test('renommer deux fois : le script ajouté par le premier est retiré par le s
         [ENVSH('qz')]: 'export QZ_UPSTREAMS_VALIDATED=1\n',
     };
     delete afterQ[ENVSH('ns')];
-    const second = renamedManifest(
+    const second = readHistoricalRename(
         first,
         renameRecord(
             renameFiles(afterQ, 'qz', 'rr'),
@@ -466,7 +472,7 @@ test('renommer deux fois : le script ajouté par le premier est retiré par le s
 
 test('renommer puis publier : la composition, jamais touchée par le renommage (V5.3), se republie ; aucune publication ne touche le script ajouté', () => {
     const { manifest, files } = published();
-    const renamed = renamedManifest(
+    const renamed = readHistoricalRename(
         manifest,
         renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz'),
         ID.q
@@ -527,6 +533,30 @@ test('renommer puis publier : la composition, jamais touchée par le renommage (
                 ),
                 ID.q
             ),
-        /a rename is not a publication/
+        /publication record is invalid/
+    );
+});
+
+test('historique scellé : modifier un ancien enregistrement invalide la mise à jour de l’espace', () => {
+    const { manifest, files } = published();
+    const renamed = readHistoricalRename(
+        manifest,
+        renameRecord(renameFiles(files, 'ns', 'qz'), 'ns', 'qz'),
+        ID.q
+    );
+    const updated = workspaceReboundManifest(renamed, '1'.repeat(64), {
+        before: ID.q,
+        after: ID.r,
+    });
+    assert.deepEqual(
+        updated.ownership.publications.slice(0, -1),
+        renamed.ownership.publications
+    );
+    verifyApplicationOwnership(updated, ID.r);
+    updated.ownership.publications.at(-2).plan_id = '0'.repeat(64);
+    updated.ownership.seal_sha256 = computeOwnershipSeal(updated);
+    assert.throws(
+        () => verifyApplicationOwnership(updated, ID.r),
+        /workspace record breaks the history chain/
     );
 });

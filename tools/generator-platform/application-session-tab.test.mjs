@@ -11,7 +11,6 @@ import ts from 'typescript';
 import { sessionRenderConfiguration } from './core/application-design-session.mjs';
 import { configurationDigest } from './core/page-session-reference.mjs';
 import { productNameForms } from './core/product-identity.mjs';
-import { assertOnlyPrefix } from './core/product-prefix-rename.mjs';
 import {
     renderAngularApplicationSession,
     renderSessionProjection,
@@ -262,29 +261,6 @@ for (const domain of SESSION_FIXTURE_DOMAINS) {
         assert.equal(JSON.stringify(shown).includes('/hors-route'), false);
     });
 }
-
-test('S12 : une ancienne clé de l’onglet laissée dans la coque est refusée au renommage (famille de MARQUE)', () => {
-    assert.throws(
-        () =>
-            assertOnlyPrefix(
-                {
-                    'apps/x/src/app/app.config.ts':
-                        "{ provide: SESSION_STORAGE_KEY, useValue: 'ns-session-v1:x' }",
-                },
-                'qz',
-                (path) => path
-            ),
-        /^Error: external application: PRODUCT_PREFIX_REMAINS: apps\/x\/src\/app\/app\.config\.ts keeps prefix ns \(clé de session de l’onglet\) after rename$/
-    );
-    assertOnlyPrefix(
-        {
-            'apps/x/src/app/app.config.ts':
-                "{ provide: SESSION_STORAGE_KEY, useValue: 'qz-session-v1:x' }",
-        },
-        'qz',
-        (path) => path
-    );
-});
 
 test('S12 : les clés de la même famille, sous un autre préfixe, sont relevées pour effacement', () => {
     assert.deepEqual(

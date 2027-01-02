@@ -60,19 +60,15 @@ contrôle maison qu'un développeur ne verrait pas.
   d'une seule source de l'atelier,
   `tools/generator-platform/core/socle-names.mjs`. Aucun nom fixe ne correspond
   à une famille de noms du préfixe.
-- Une forme du préfixe n'existe que dans la coque et les fichiers d'espace, et
-  seulement pour un nom que le renommage de préfixe classe déjà par famille ; le
-  socle et la configuration de l'interface n'en portent aucune (trois couches de
-  preuve : contexte des renderers sans identité, préfixe distinctif cherché
-  partout, familles). **Qui hérite** : le renommage de préfixe reste sur
-  `apps/<app>` et le manifeste d'espace ; il ne touche jamais `libs/`.
+- Les formes du préfixe sont réservées aux noms de la coque et aux fichiers
+  d’espace. Les tests vérifient cette frontière par le contexte des renderers,
+  un préfixe distinctif et les familles de noms.
 
 ### 3. Modèle de transaction sur plusieurs racines
 
-- Une brique commune (`core/product-transaction.mjs`), extraite du renommage de
-  préfixe (ADR-0103) puis généralisée, porte `create-app` (trois racines créées
-  depuis l'absence), les quatre publications du socle (coque et socle) et la
-  reprise.
+- Une brique commune (`core/product-transaction.mjs`) porte `create-app` (trois
+  racines créées depuis l'absence), les quatre publications du socle (coque et
+  socle) et la reprise.
 - Opération `tree` sur une racine entièrement possédée ou absente : candidat
   `.<racine>.<genre>-candidate-<plan>` et arbre mis de côté
   `.<racine>.<genre>-previous-<plan>`, à côté de la racine, échange par deux

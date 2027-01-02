@@ -71,11 +71,7 @@ export async function assertDesignPrefix({ toolsRoot, design, fail }) {
 }
 
 // Produit extérieur : le préfixe n'a qu'une source, son espace. Une
-// conception qui déclare `identity.prefix` est refusée, même égal au préfixe
-// scellé : liée par `design_ref.sha256`, une telle déclaration ne pourrait ni
-// changer ni resservir après un renommage (cadrage § 19, point 7). Le même
-// refus nommé vaut à la compilation d'une conception dans un produit et à la
-// création d'une coque.
+// conception qui déclare `identity.prefix` est refusée, même s’il est identique.
 export function assertNoProductDesignPrefix(design) {
     if (design?.design?.identity !== undefined)
         externalFailure(

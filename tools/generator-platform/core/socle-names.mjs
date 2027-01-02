@@ -1,9 +1,7 @@
 import { BOOT_SCREEN } from './boot-screen.mjs';
 // Noms FIXES que l'atelier émet dans un produit (lot 2, conception v4, §V4.1
-// et §V4.2) : SOURCE UNIQUE. Aucun n'est une forme du préfixe du produit :
-// `rename-product-prefix` réécrit le contenu par familles et ne renomme aucun
-// chemin, et le code libre de l'IA importe ces alias. Les lots 3 et 4 ajoutent
-// ici leurs propres noms fixes.
+// et §V4.2). Le code libre de l’IA importe ces alias indépendamment du
+// préfixe du produit.
 
 export const RELAY_API_PREFIX = '/api';
 

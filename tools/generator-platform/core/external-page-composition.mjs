@@ -302,18 +302,12 @@ async function consumedCommand(app, node, modelPath, stack) {
     };
 }
 
-// `internal.renaming` (jamais en ligne de commande) : tolère le journal d'un
-// renommage en cours. Lot 2 (V5.3) : la composition ne dépend plus du
-// préfixe ; elle n'est plus re-rendue par le renommage.
-async function renderExternalPageComposition(options, internal = {}) {
-    const context = await ownedProductContext(
-        {
-            workspaceRoot: options.workspaceRoot ?? repositoryRoot,
-            targetRoot: options.targetRoot,
-            repositoryRoot: options.repositoryRoot,
-        },
-        internal
-    );
+async function renderExternalPageComposition(options) {
+    const context = await ownedProductContext({
+        workspaceRoot: options.workspaceRoot ?? repositoryRoot,
+        targetRoot: options.targetRoot,
+        repositoryRoot: options.repositoryRoot,
+    });
     const app = await sessionApplication(
         context.productRoot,
         options.appName,
@@ -504,12 +498,8 @@ async function renderExternalPageComposition(options, internal = {}) {
 // X4-sécurité-3 (Π2) : fichiers que le générateur courant publierait pour la
 // composition de cette page, à comparer octet pour octet à la composition
 // publiée.
-export async function expectedExternalPageCompositionFiles(
-    options,
-    internal = {}
-) {
-    return (await renderExternalPageComposition(options, internal)).publication
-        .files;
+export async function expectedExternalPageCompositionFiles(options) {
+    return (await renderExternalPageComposition(options)).publication.files;
 }
 
 export async function planExternalPageComposition(options) {

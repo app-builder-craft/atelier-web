@@ -141,16 +141,11 @@ async function checkContract(root, files) {
             await rm(join(root, folder), { recursive: true });
         }
     };
-    const copies = [
-        ...TRANSACTION_GENRES.flatMap((genre) =>
-            ['previous', 'candidate', 'witness'].map(
-                (role) => (name) => workingTreeName(name, genre, role, id)
-            )
-        ),
-        ...['previous', 'candidate'].map(
-            (role) => (name) => `.${name}.rename-${role}-${id}`
-        ),
-    ];
+    const copies = TRANSACTION_GENRES.flatMap((genre) =>
+        ['previous', 'candidate', 'witness'].map(
+            (role) => (name) => workingTreeName(name, genre, role, id)
+        )
+    );
     for (const copy of copies) {
         for (const folder of [
             'apps/' + copy('app'),
